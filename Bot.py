@@ -188,36 +188,29 @@ async def moderate(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if is_owner(user) or user.id in data["allowed"]:
         return
 
-    # Stiker va GIF tekshiruvi
     restricted = (
         message.sticker is not None
         or message.animation is not None
     )
 
-    # Har bir guruhdagi foydalanuvchi sanog'i alohida
     streaks = context.chat_data.setdefault("sticker_streaks", {})
 
-    # Stiker bo'lmagan xabar sanog'ni qayta boshlaydi
     if not restricted:
         streaks.pop(user.id, None)
         return
 
     streaks[user.id] = streaks.get(user.id, 0) + 1
 
-    # 5 ta ketma-ket stikerga yetmasa, kutamiz
     if streaks[user.id] < 5:
         return
 
-    # Sanog'ni tozalaymiz
     streaks.pop(user.id, None)
 
-    # Spam xabarni o'chiramiz
     try:
         await message.delete()
     except Exception as e:
         print(f"Stiker o'chirish xatosi: {e}")
 
-    # 20 daqiqaga cheklaymiz
     try:
         until = datetime.now(timezone.utc) + timedelta(minutes=20)
 
@@ -243,7 +236,6 @@ async def moderate(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     except Exception as e:
         print(f"Cheklash xatosi: {e}")
-
 
 
 
