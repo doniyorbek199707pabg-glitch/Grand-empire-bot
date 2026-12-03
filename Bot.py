@@ -174,6 +174,7 @@ async def menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif text == "🔓 Himoyani o‘chirish":
         await unlock(update, context)
 
+async def moderate
 async def moderate(update: Update, context: ContextTypes.DEFAULT_TYPE):
     message = update.effective_message
     user = update.effective_user
@@ -181,24 +182,16 @@ async def moderate(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not message or not data["locked"]:
         return
 
-    sticker = message.sticker
-
-    # Oddiy statik stikerlarga ruxsat
-    if sticker and not sticker.is_animated and not sticker.is_video:
-        return
-
-    # GIF, animatsion va video stikerlar
+    # Barcha turdagi stikerlar va GIFlarni tekshirish
     restricted = (
-        message.animation is not None
-        or (
-            sticker is not None
-            and (sticker.is_animated or sticker.is_video)
-        )
+        message.sticker is not None
+        or message.animation is not None
     )
 
     if not restricted:
         return
 
+    # Egasi va ruxsat berilganlar bundan mustasno
     if user and (is_owner(user) or user.id in data["allowed"]):
         return
 
