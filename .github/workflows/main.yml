@@ -1,0 +1,14 @@
+
+name: Grand Empire Bot
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "*/5 * * * *"
+
+jobs:
+  run-bot:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Start bot
+        run: echo "Grand Empire Bot workflow started"
