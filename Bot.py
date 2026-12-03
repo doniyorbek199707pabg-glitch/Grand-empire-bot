@@ -1,7 +1,10 @@
 
 import os
 import json
-from telegram import Update, ReplyKeyboardMarkup, KeyboardButton
+from datetime import datetime, timedelta, timezone
+from telegram import ChatPermissions
+from telegram import Update, ReplyKeyboardMarkup, KeyboardButton, ChatPermissions
+from datetime import datetime, timedelta, timezone
 from telegram.ext import (
     ApplicationBuilder, CommandHandler,
     MessageHandler, ContextTypes, filters
@@ -178,26 +181,68 @@ async def moderate(update: Update, context: ContextTypes.DEFAULT_TYPE):
     message = update.effective_message
     user = update.effective_user
 
-    if not message or not data["locked"]:
+    if not message or not user or not data["locked"]:
         return
 
-    # Barcha turdagi stikerlar va GIFlarni tekshirish
+    # Egasi va ruxsat berilganlar mustasno
+    if is_owner(user) or user.id in data["allowed"]:
+        return
+
+    # Stiker va GIF tekshiruvi
     restricted = (
         message.sticker is not None
         or message.animation is not None
     )
 
+    # Har bir guruhdagi foydalanuvchi sanog'i alohida
+    streaks = context.chat_data.setdefault("sticker_streaks", {})
+
+    # Stiker bo'lmagan xabar sanog'ni qayta boshlaydi
     if not restricted:
+        streaks.pop(user.id, None)
         return
 
-    # Egasi va ruxsat berilganlar bundan mustasno
-    if user and (is_owner(user) or user.id in data["allowed"]):
+    streaks[user.id] = streaks.get(user.id, 0) + 1
+
+    # 5 ta ketma-ket stikerga yetmasa, kutamiz
+    if streaks[user.id] < 5:
         return
 
+    # Sanog'ni tozalaymiz
+    streaks.pop(user.id, None)
+
+    # Spam xabarni o'chiramiz
     try:
         await message.delete()
     except Exception as e:
-        print(f"Xato: {e}")
+        print(f"Stiker o'chirish xatosi: {e}")
+
+    # 20 daqiqaga cheklaymiz
+    try:
+        until = datetime.now(timezone.utc) + timedelta(minutes=20)
+
+        await context.bot.restrict_chat_member(
+            chat_id=message.chat_id,
+            user_id=user.id,
+            permissions=ChatPermissions(
+                can_send_messages=False,
+                can_send_audios=False,
+                can_send_documents=False,
+                can_send_photos=False,
+                can_send_videos=False,
+                can_send_video_notes=False,
+                can_send_voice_notes=False,
+                can_send_polls=False,
+                can_send_other_messages=False,
+                can_add_web_page_previews=False
+            ),
+            until_date=until
+        )
+
+        print(f"Spamchi {user.id} 20 daqiqaga cheklandi.")
+
+    except Exception as e:
+        print(f"Cheklash xatosi: {e}")
 
 
 
