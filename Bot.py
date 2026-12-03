@@ -178,24 +178,37 @@ async def moderate(update: Update, context: ContextTypes.DEFAULT_TYPE):
     message = update.effective_message
     user = update.effective_user
 
-    if not message or not user or not data["locked"]:
+    if not message or not data["locked"]:
         return
 
-    if is_owner(user) or user.id in data["allowed"]:
+    sticker = message.sticker
+
+    # Oddiy statik stikerlarga ruxsat
+    if sticker and not sticker.is_animated and not sticker.is_video:
         return
 
-    media = (
-        message.photo or message.video or message.animation
-        or message.document or message.sticker
-        or message.audio or message.voice
-        or message.video_note
+    # GIF, animatsion va video stikerlar
+    restricted = (
+        message.animation is not None
+        or (
+            sticker is not None
+            and (sticker.is_animated or sticker.is_video)
+        )
     )
 
-    if media:
-        try:
-            await message.delete()
-        except Exception:
-            pass
+    if not restricted:
+        return
+
+    if user and (is_owner(user) or user.id in data["allowed"]):
+        return
+
+    try:
+        await message.delete()
+    except Exception as e:
+        print(f"Xato: {e}")
+
+
+
 
 def main():
     if not TOKEN:
