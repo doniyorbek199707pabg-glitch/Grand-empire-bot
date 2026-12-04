@@ -174,18 +174,29 @@ async def menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif text == "🔓 Himoyani o‘chirish":
         await unlock(update, context)
 
+
 async def moderate(update: Update, context: ContextTypes.DEFAULT_TYPE):
     message = update.effective_message
     user = update.effective_user
 
-    if not message or not user or not data["locked"]:
+    if not message or not user:
         return
 
-    # Faqat bot egasi va ruxsat berilganlar istisno
+    print(
+        f"MODERATE: chat={message.chat_id}, "
+        f"user={user.id}, "
+        f"sticker={bool(message.sticker)}, "
+        f"gif={bool(message.animation)}"
+    )
+
+    if not data["locked"]:
+        print("HIMOYA O'CHIRILGAN")
+        return
+
     if is_owner(user) or user.id in data["allowed"]:
+        print(f"ISTISNO: user={user.id}")
         return
 
-    # Faqat stiker va GIF hisoblanadi
     restricted = (
         message.sticker is not None
         or message.animation is not None
@@ -201,15 +212,19 @@ async def moderate(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     streaks[user.id] = streaks.get(user.id, 0) + 1
 
-    if streaks[user.id] < 5:
+    count = streaks[user.id]
+    print(f"STIKER SANOG'I: user={user.id}, count={count}")
+
+    if count < 5:
         return
 
     streaks.pop(user.id, None)
 
     try:
         await message.delete()
+        print(f"STIKER O'CHIRILDI: message={message.message_id}")
     except Exception as e:
-        print(f"Xabarni o'chirish xatosi: {e}")
+        print(f"STIKER O'CHIRISH XATOSI: {e}")
 
     try:
         until = datetime.now(timezone.utc) + timedelta(minutes=20)
@@ -232,10 +247,10 @@ async def moderate(update: Update, context: ContextTypes.DEFAULT_TYPE):
             until_date=until
         )
 
-        print(f"Spamchi {user.id} 20 daqiqaga cheklandi.")
+        print(f"CHEKLANDI: user={user.id}, 20 daqiqa")
 
     except Exception as e:
-        print(f"Cheklash xatosi: {e}")
+        print(f"CHEKLASH XATOSI: {e}")
 
 
 
