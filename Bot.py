@@ -181,16 +181,19 @@ async def moderate(update: Update, context: ContextTypes.DEFAULT_TYPE):
     if not message or not user or not data["locked"]:
         return
 
-    # Egasi va ruxsat berilganlar mustasno
+    # Faqat bot egasi va ruxsat berilganlar istisno
     if is_owner(user) or user.id in data["allowed"]:
         return
 
+    # Faqat stiker va GIF hisoblanadi
     restricted = (
         message.sticker is not None
         or message.animation is not None
     )
 
-    streaks = context.chat_data.setdefault("sticker_streaks", {})
+    streaks = context.chat_data.setdefault(
+        "sticker_streaks", {}
+    )
 
     if not restricted:
         streaks.pop(user.id, None)
@@ -206,7 +209,7 @@ async def moderate(update: Update, context: ContextTypes.DEFAULT_TYPE):
     try:
         await message.delete()
     except Exception as e:
-        print(f"Stiker o'chirish xatosi: {e}")
+        print(f"Xabarni o'chirish xatosi: {e}")
 
     try:
         until = datetime.now(timezone.utc) + timedelta(minutes=20)
@@ -233,6 +236,7 @@ async def moderate(update: Update, context: ContextTypes.DEFAULT_TYPE):
 
     except Exception as e:
         print(f"Cheklash xatosi: {e}")
+
 
 
 
