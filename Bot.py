@@ -1,10 +1,7 @@
-
 import os
 import json
 from datetime import datetime, timedelta, timezone
-from telegram import ChatPermissions
 from telegram import Update, ReplyKeyboardMarkup, KeyboardButton, ChatPermissions
-from datetime import datetime, timedelta, timezone
 from telegram.ext import (
     ApplicationBuilder, CommandHandler,
     MessageHandler, ContextTypes, filters
