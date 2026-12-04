@@ -174,8 +174,7 @@ async def menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif text == "🔓 Himoyani o‘chirish":
         await unlock(update, context)
 
-
-async def moderate(update: Update, context: ContextTypes.DEFAULT_TYPE):
+async def moderate(update: Update, context:ContextTypes.DEFAULT_TYPE):
     message = update.effective_message
     user = update.effective_user
 
