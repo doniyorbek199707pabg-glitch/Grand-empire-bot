@@ -174,56 +174,59 @@ async def menu_handler(update: Update, context: ContextTypes.DEFAULT_TYPE):
     elif text == "🔓 Himoyani o‘chirish":
         await unlock(update, context)
 
-async def moderate(update: Update, context:ContextTypes.DEFAULT_TYPE):
+async def moderate(update: Update, context: ContextTypes.DEFAULT_TYPE):
     message = update.effective_message
     user = update.effective_user
 
     if not message or not user:
         return
 
-    print(
-        f"MODERATE: chat={message.chat_id}, "
-        f"user={user.id}, "
-        f"sticker={bool(message.sticker)}, "
-        f"gif={bool(message.animation)}"
-    )
-
     if not data["locked"]:
-        print("HIMOYA O'CHIRILGAN")
         return
 
-    if is_owner(user) or user.id in data["allowed"]:
-        print(f"ISTISNO: user={user.id}")
-        return
+    streaks = context.chat_data.setdefault(
+        "sticker_streaks", {}
+    )
 
     restricted = (
         message.sticker is not None
         or message.animation is not None
     )
 
-    streaks = context.chat_data.setdefault(
-        "sticker_streaks", {}
-    )
-
     if not restricted:
         streaks.pop(user.id, None)
         return
 
-    streaks[user.id] = streaks.get(user.id, 0) + 1
+    if is_owner(user) or user.id in data["allowed"]:
+        return
 
+    # Guruh egasini istisno qilish
+    try:
+        member = await context.bot.get_chat_member(
+            message.chat_id, user.id
+        )
+        if member.status == "creator":
+            return
+    except Exception as e:
+        print(f"ADMIN TEKSHIRISH XATOSI: {e}")
+
+    # Har bir stikerni darhol o'chirish
+    try:
+        await message.delete()
+        print(f"STIKER O'CHIRILDI: {message.message_id}")
+    except Exception as e:
+        print(f"O'CHIRISH XATOSI: {e}")
+
+    # Ketma-ket yuborilgan stikerlarni sanash
+    streaks[user.id] = streaks.get(user.id, 0) + 1
     count = streaks[user.id]
-    print(f"STIKER SANOG'I: user={user.id}, count={count}")
+
+    print(f"STIKER SANOG'I: {user.id}, {count}")
 
     if count < 5:
         return
 
     streaks.pop(user.id, None)
-
-    try:
-        await message.delete()
-        print(f"STIKER O'CHIRILDI: message={message.message_id}")
-    except Exception as e:
-        print(f"STIKER O'CHIRISH XATOSI: {e}")
 
     try:
         until = datetime.now(timezone.utc) + timedelta(minutes=20)
@@ -232,24 +235,16 @@ async def moderate(update: Update, context:ContextTypes.DEFAULT_TYPE):
             chat_id=message.chat_id,
             user_id=user.id,
             permissions=ChatPermissions(
-                can_send_messages=False,
-                can_send_audios=False,
-                can_send_documents=False,
-                can_send_photos=False,
-                can_send_videos=False,
-                can_send_video_notes=False,
-                can_send_voice_notes=False,
-                can_send_polls=False,
-                can_send_other_messages=False,
-                can_add_web_page_previews=False
+                can_send_messages=False
             ),
             until_date=until
         )
 
-        print(f"CHEKLANDI: user={user.id}, 20 daqiqa")
+        print(f"CHEKLANDI: {user.id}, 20 daqiqa")
 
     except Exception as e:
         print(f"CHEKLASH XATOSI: {e}")
+
 
 
 
